@@ -1,0 +1,62 @@
+
+name: UPDATE ALL REPOSITORIES
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: Trigger ${{ matrix.repo }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+
+      matrix:
+        repo:
+          - markpom
+          - iraurbeF
+          - teraM
+          - inuJ
+          - iluJ
+          - rebmetpeS
+          - rebotkO
+          - lirpA
+          - ieM
+          - rebmevoN
+          - rebmeseD
+          - sutsugA
+
+    steps:
+      - name: Trigger GitHub Actions
+        env:
+          GH_TOKEN: ${{ secrets.PHXNKHLAY_PAT }}
+          REPO: ${{ matrix.repo }}
+
+        run: |
+          set -euo pipefail
+
+          echo "================================"
+          echo "Triggering repository: $REPO"
+          echo "================================"
+
+          STATUS=$(curl -sS -o response.json -w "%{http_code}" \
+            -X POST \
+            "https://api.github.com/repos/phxnkhlay/${REPO}/actions/workflows/main.yml/dispatches" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Content-Type: application/json" \
+            -d '{"ref":"main"}')
+
+          if [ "$STATUS" = "204" ]; then
+            echo "SUCCESS: $REPO berhasil dijalankan!"
+          else
+            echo "FAILED: $REPO"
+            echo "HTTP STATUS: $STATUS"
+            cat response.json
+            exit 1
+          fi
