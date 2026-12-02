@@ -1,4 +1,3 @@
-
 name: UPDATE ALL REPOSITORIES
 
 on:
@@ -14,7 +13,6 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 12
-
       matrix:
         repo:
           - markpom
@@ -31,32 +29,22 @@ jobs:
           - sutsugA
 
     steps:
-      - name: Trigger GitHub Actions
+      - name: Dispatch main.yml
         env:
           GH_TOKEN: ${{ secrets.PHXNKHLAY_PAT }}
           REPO: ${{ matrix.repo }}
-
+        shell: bash
         run: |
           set -euo pipefail
 
-          echo "================================"
-          echo "Triggering repository: $REPO"
-          echo "================================"
+          echo "Triggering phxnkhlay/${REPO}"
 
-          STATUS=$(curl -sS -o response.json -w "%{http_code}" \
-            -X POST \
-            "https://api.github.com/repos/phxnkhlay/${REPO}/actions/workflows/main.yml/dispatches" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            -H "Content-Type: application/json" \
-            -d '{"ref":"main"}')
+          status=$(curl --silent --show-error             --output response.json             --write-out "%{http_code}"             --request POST             "https://api.github.com/repos/phxnkhlay/${REPO}/actions/workflows/main.yml/dispatches"             --header "Accept: application/vnd.github+json"             --header "Authorization: Bearer ${GH_TOKEN}"             --header "X-GitHub-Api-Version: 2022-11-28"             --header "Content-Type: application/json"             --data '{"ref":"main"}')
 
-          if [ "$STATUS" = "204" ]; then
-            echo "SUCCESS: $REPO berhasil dijalankan!"
+          if [[ "$status" == "204" ]]; then
+            echo "SUCCESS: ${REPO} workflow dispatched."
           else
-            echo "FAILED: $REPO"
-            echo "HTTP STATUS: $STATUS"
+            echo "FAILED: ${REPO} (HTTP ${status})"
             cat response.json
             exit 1
           fi
